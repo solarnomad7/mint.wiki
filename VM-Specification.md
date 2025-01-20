@@ -1,5 +1,3 @@
-# VM Specification
-
 Welcome to the Mint specification! This is a rough, work-in-progress draft.
 
 ## Introduction
