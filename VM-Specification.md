@@ -1,12 +1,12 @@
 Welcome to the Mint specification! This is a rough, work-in-progress draft.
 
-## Introduction
+# Introduction
 
 Mint is a stack-based virtual machine designed for small, highly portable programs. It operates on a working stack capable of holding integers, 64 kilobytes of RAM containing both program data and user-defined arrays, as well as a return stack with program data addresses. Compatible data types are signed 8-bit, 16-bit, and 32-bit integers; floats and unsigned integers are not yet supported.
 
 Mint uses a custom bytecode with high-level features such as loops and control flow instructions, intended to simplify the process of writing a compiler.
 
-## Memory
+# Memory
 
 | Type          | Size                             |
 | ------------- | -------------------------------- |
@@ -25,7 +25,7 @@ Mint bytecode makes use of **pointers**, unsigned 16-bit integers, to refer to a
 
 The **pagefile** is optional and can be omitted on exceptionally constrained systems. On host systems with sufficient memory, it's recommended to allocate at least 256 kB. There are no pointers to data in the pagefile and it is intended for storing large amounts of data such as files. Pagefile data can be written to and from the RAM using the PAGE interface.
 
-## Registers
+# Registers
 
 Mint has a handful of registers used for loops and stack management.
 
@@ -39,7 +39,7 @@ Mint has a handful of registers used for loops and stack management.
 | LA[4]    | loop address    | 2x4   |
 | LD       | loop depth      | 1     |
 
-## Instructions
+# Instructions
 
 | Opcode   | Value | Use                                                                                                                                                                                                 | Example                     |
 | -------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
