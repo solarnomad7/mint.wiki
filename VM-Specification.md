@@ -84,6 +84,8 @@ Mint has a handful of registers used for loops and stack management.
 | XOR      | 0x6D  | Bitwise XOR.                                                                                                                                                                                        | `(a, b) -> (a^b)`           |
 | SLEFT    | 0x6E  | Left shift operation.                                                                                                                                                                               | `(a, b) -> (b<<a)`          |
 | SRIGHT   | 0x6F  | Right shift operation.                                                                                                                                                                              | `(a, b) -> (b>>a)`          |
+| POW   | 0x70  | Exponentiation.                                                                                                                                                                              | `(a, b) -> (a**b)`          |
+| ABS   | 0x71  | Absolute value.                                                                                                                                                                              | `(a) -> (abs(a))`          |
 
 # Immediate mode registers
 
