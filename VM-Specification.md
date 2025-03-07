@@ -2,7 +2,7 @@ Welcome to the Mint specification! This is a rough, work-in-progress draft.
 
 # Introduction
 
-Mint is a stack-based virtual machine designed for small, highly portable programs. It operates on a working stack capable of holding integers, 64 kilobytes of RAM containing both program data and user-defined arrays, as well as a return stack with program data addresses. Compatible data types are signed 8-bit, 16-bit, and 32-bit integers; floats and unsigned integers are not yet supported.
+Mint is a stack-based virtual machine designed for small, highly portable programs. It operates on a working stack capable of holding integers, RAM containing both program data and user-defined arrays, as well as a return stack with program data addresses. Compatible data types are signed 8-bit, 16-bit, and 32-bit integers; floats and unsigned integers are not yet supported.
 
 Mint uses a custom bytecode with high-level features such as loops and control flow instructions, intended to simplify the process of writing a compiler.
 
@@ -12,18 +12,15 @@ Mint uses a custom bytecode with high-level features such as loops and control f
 | ------------- | -------------------------------- |
 | Working stack | 256 B                            |
 | Return stack  | 256 B                            |
-| RAM           | 64 kB                            |
-| Pagefile      | optional, implementation-defined |
+| RAM           | implementation-defined           |
 
-The **working stack** allows pushing and popping 32-bit signed integers. The **return stack** contains unsigned 16-bit addresses pointing to program data.
+The **working stack** allows pushing and popping 32-bit signed integers. The **return stack** contains unsigned 32-bit addresses pointing to program data.
 
 The **RAM** contains a variable number of arrays, allocated on initialization. Arrays can contain signed or unsigned 8-bit, 16-bit, or 32-bit integers, although unsigned integers are not compatible with the working stack and are mainly used for holding addresses.
 
 By default, the RAM contains a number of built-in interfaces as well as the program data itself, all represented by arrays. The remaning memory is available for use by user-defined arrays.
 
 Mint bytecode makes use of **pointers**, unsigned 16-bit integers, to refer to and access array data. The implementation of pointers is not defined by the specification. In the C implementation of Mint, pointers are structures containing an address to the first array element, the length of the array (number of elements), and the number of bytes used by integer elements. A C array of pointers is allocated, and individual pointers can be referred to by their index in the array.
-
-The **pagefile** is optional and can be omitted on exceptionally constrained systems. On host systems with sufficient memory, it's recommended to allocate at least 256 kB. There are no pointers to data in the pagefile and it is intended for storing large amounts of data such as files. Pagefile data can be written to and from the RAM using the PAGE interface.
 
 # Registers
 
@@ -67,6 +64,8 @@ Mint has a handful of registers used for loops and stack management.
 | DUP      | 0x41  | Duplicates a value.                                                                                                                                                                                 | `(a) -> (a, a)`             |
 | SWAP     | 0x42  | Swaps the two topmost stack items.                                                                                                                                                                  | `(a, b) -> (b, a)`          |
 | OVER     | 0x43  | Pushes the second item on the stack.                                                                                                                                                                | `(a, b) -> (a, b, a)`       |
+| THIRD    | 0x43  | Pushes the third item on the stack.                                                                                                                                                                | `(a, b, c) -> (a, b, c, a)`       |
+| FOURTH     | 0x43  | Pushes the fourth item on the stack.                                                                                                                                                                | `(a, b, c, d) -> (a, b, c, d, a)`       |
 | ROT      | 0x44  | Rotates the three topmost items on the stack.                                                                                                                                                       | `(a, b, c) -> (c, a, b)`    |
 | ADD      | 0x60  | Adds two values.                                                                                                                                                                                    | `(a, b) -> (a+b)`           |
 | SUB      | 0x61  | Subtracts two values.                                                                                                                                                                               | `(a, b) -> (b-a)`           |
@@ -91,7 +90,7 @@ Mint has a handful of registers used for loops and stack management.
 
 | Opcode | Value | Use                                                                                              | Format                                                                                                                                                            |
 | ------ | ----- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| DEF    | 0x10  | Defines an array. Everything between the definition header and END instruction is stored in RAM. | `DEF [type 1/2/4] [total size (2 bytes)] [initialized size (2 bytes)] [ID (2 bytes)] [number of pointers in array] ... [index of pointer in array (2 bytes)] ...` |
+| DEF    | 0x10  | Defines an array. Everything between the definition header and END instruction is stored in RAM. | `DEF [type 1/2/4] [total size (4 bytes)] [initialized size (2 bytes)] [ID (2 bytes)] [number of pointers in array] ... [index of pointer in array (2 bytes)] ...` |
 | PUSH8  | 0x12  | Pushes an 8-bit value.                                                                           | `PUSH8 [val]`                                                                                                                                                     |
 | PUSH16 | 0x13  | Pushes a 16-bit value.                                                                           | `PUSH16 [val (2 bytes)]`                                                                                                                                          |
 | PUSH32 | 0x14  | Pushes a 32-bit value.                                                                           | `PUSH32 [val (4 bytes)]`                                                                                                                                          |
@@ -107,19 +106,6 @@ Each time the program counter is incremented, all function handlers are evaluate
 | Array | Pointer | Size | Type |
 | ----- | ------- | ---- | ---- |
 | NULL  | 0       | 1    | 8    |
-
-## Page
-
-| Array       | Pointer | Size | Type         |
-| ----------- | ------- | ---- | ------------ |
-| PAGE_FN     | 1       | 1    | 8            |
-| PAGE_RWPTR  | 2       | 1    | 16 (pointer) |
-| PAGE_RWSIZE | 3       | 2    | 32           |
-
-| Function   | Value | Use                                                                                                                                                                            |
-| ---------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| PAGE_READ  | 1     | Copies data from the pagefile to RAM. Reads PAGE_RWSIZE[1] bytes at pagefile index PAGE_RWSIZE[0] to the array referenced by pointer PAGE_RWPTR starting at the first address. |
-| PAGE_WRITE | 2     | Copies data from RAM to the pagefile. Reads PAGE_RWSIZE[1] bytes from the array referenced by pointer PAGE_RWPTR to pagefile index PAGE_RWSIZE[0].                             |
 
 ## Terminal
 
@@ -145,15 +131,12 @@ Each time the program counter is incremented, all function handlers are evaluate
 | --------- | ------- | ---- | ----------------------- |
 | FS_FN     | 8       | 1    | 8                       |
 | FS_PATH   | 9       | 1    | 16 (pointer)            |
-| FS_SOURCE | 10      | 2    | 32 (possibly a pointer) |
-| FS_DEST   | 11      | 1    | 32 (possibly a pointer) |
+| FS_SOURCE | 10      | 2    | 16 (pointer) |
+| FS_DEST   | 11      | 1    | 16 (pointer) |
 
 | Function   | Value | Use                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | FS_READ    | 1     | Opens a file at the path referenced by pointer FS_PATH. Reads FS_SOURCE[1] bytes starting at index FS_SOURCE[0] and stores the read bytes in the array referenced by pointer FS_DEST. If the array length is less than the desired read length, fill the array and set FS_SOURCE[1] to the index of the last read byte in the file.                                                 |
 | FS_WRITE   | 2     | Opens a file at the path referenced by pointer FS_PATH. Writes FS_SOURCE[1] bytes from the array referenced by pointer FS_SOURCE[0] to the file.                                                                                                                                                                                                                                    |
 | FS_APPEND  | 3     | Opens a file at the path referenced by pointer FS_PATH. Appends FS_SOURCE[1] bytes from the array referenced by pointer FS_SOURCE[0] to the file.                                                                                                                                                                                                                                   |
-| FS_READP   | 4     | Opens a file at the path referenced by pointer FS_PATH. Reads FS_SOURCE[1] bytes starting at index FS_SOURCE[0] and stores the read bytes in the pagefile starting at index FS_DEST. If there is not enough space in the pagefile to read the desired number of bytes, fill the pagefile starting at the index and set FS_SOURCE[1] to the index of the last read byte in the file. |
-| FS_WRITEP  | 5     | Opens a file at the path referenced by pointer FS_PATH. Writes FS_SOURCE[1] bytes from the pagefile starting at index FS_SOURCE[0] to the file.                                                                                                                                                                                                                                     |
-| FS_APPENDP | 6     | Opens a file at the path referenced by pointer FS_PATH. Appends FS_SOURCE[1] bytes from the pagefile starting at index FS_SOURCE[0] to the file.                                                                                                                                                                                                                                    |
-| FS_FILELEN | 7     | Opens a file at the path referenced by pointer FS_PATH. Counts the number of bytes in the file and stores it in FS_SOURCE[1].                                                                                                                                                                                                                                                       |
+| FS_FILELEN | 4     | Opens a file at the path referenced by pointer FS_PATH. Counts the number of bytes in the file and stores it in FS_SOURCE[1].                                                                                                                                                                                                                                                       |
