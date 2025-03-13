@@ -86,7 +86,7 @@ Mint has a handful of registers used for loops and stack management.
 | POW   | 0x70  | Exponentiation.                                                                                                                                                                              | `(a, b) -> (a**b)`          |
 | ABS   | 0x71  | Absolute value.                                                                                                                                                                              | `(a) -> (abs(a))`          |
 
-# Immediate mode registers
+# Immediate mode instructions
 
 | Opcode | Value | Use                                                                                              | Format                                                                                                                                                            |
 | ------ | ----- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
